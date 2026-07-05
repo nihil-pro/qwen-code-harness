@@ -186,7 +186,7 @@ export async function collectContextData(
   let loadedBodiesTokens = 0;
   const skills: ContextSkillDetail[] = skillConfigs.map((skill) => {
     const listingTokens = estimateTokens(
-      `<skill>\n<name>\n${skill.name}\n</name>\n<description>\n${skill.description} (${skill.level})\n</description>\n<location>\n${skill.level}\n</location>\n</skill>`,
+      `<skill>\n<name>\n${skill.name}\n</name>\n<description>\n${skill.description}\n</description>\n</skill>`,
     );
     const isLoaded = loadedSkillNames.has(skill.name);
     let bodyTokens: number | undefined;

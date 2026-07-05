@@ -664,7 +664,7 @@ export class GrepTool extends BaseDeclarativeTool<GrepToolParams, ToolResult> {
     super(
       GrepTool.Name,
       ToolDisplayNames.GREP,
-      'A powerful search tool for finding patterns in files\n\n  Usage:\n  - ALWAYS use Grep for search tasks. NEVER invoke `grep` or `rg` as a Bash command. The Grep tool has been optimized for correct permissions and access.\n  - Supports full regex syntax (e.g., "log.*Error", "function\\s+\\w+")\n  - Filter files with glob parameter (e.g., "*.js", "**/*.tsx")\n  - Case-insensitive by default\n  - Use Agent tool for open-ended searches requiring multiple rounds\n',
+      'Always use it instead of `grep` or `rg` bash commands. Is optimized for correct permissions, case-insensitive and supports full regex syntax.',
       Kind.Search,
       {
         properties: {
@@ -675,8 +675,7 @@ export class GrepTool extends BaseDeclarativeTool<GrepToolParams, ToolResult> {
           },
           glob: {
             type: 'string',
-            description:
-              'Glob pattern to filter files (e.g. "*.js", "*.{ts,tsx}")',
+            description: 'Glob pattern to filter files',
           },
           path: {
             type: 'string',
@@ -687,7 +686,7 @@ export class GrepTool extends BaseDeclarativeTool<GrepToolParams, ToolResult> {
             type: 'integer',
             minimum: 1,
             description:
-              'Limit output to first N matching lines. Must be a positive integer. Optional - shows all matches if not specified.',
+              'Limit output to first N matching lines, shows all matches if not specified.',
           },
         },
         required: ['pattern'],

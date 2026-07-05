@@ -44,31 +44,31 @@ import {
  * Code's static SkillTool prompt ("Available skills are listed in
  * system-reminder messages in the conversation").
  */
-const SKILL_TOOL_DESCRIPTION = `Execute a skill within the main conversation
 
-<skills_instructions>
-When users ask you to perform tasks, check if any of the available skills can help complete the task more effectively. Skills provide specialized capabilities and domain knowledge.
+const SKILL_TOOL_DESCRIPTION = `Use it to apply selected "skill" by its name`;
 
-How to invoke:
-- Use this tool with the skill name only (no arguments)
-- Examples:
-  - \`skill: "pdf"\` - invoke the pdf skill
-  - \`skill: "xlsx"\` - invoke the xlsx skill
-  - \`skill: "ms-office-suite:pdf"\` - invoke using fully qualified name
-  - \`skill: "mcp-prompt", args: "topic"\` - invoke a model-invocable command with arguments
-
-Important:
-- Available skills are listed in <system-reminder> messages in the conversation; only use skills listed there.
-- When a skill is relevant, you must invoke this tool IMMEDIATELY as your first action
-- NEVER just announce or mention a skill in your text response without actually calling this tool
-- This is a BLOCKING REQUIREMENT: invoke the relevant Skill tool BEFORE generating any other response about the task
-- Do not invoke a skill that is already running
-- Do not use this tool for built-in CLI commands (like /help, /clear, etc.)
-- When executing scripts or loading referenced files, ALWAYS resolve absolute paths from skill's base directory. Examples:
-  - \`bash scripts/init.sh\` -> \`bash /path/to/skill/scripts/init.sh\`
-  - \`python scripts/helper.py\` -> \`python /path/to/skill/scripts/helper.py\`
-  - \`reference.md\` -> \`/path/to/skill/reference.md\`
-</skills_instructions>`;
+// const SKILL_TOOL_DESCRIPTION = `You must select a relevant skill and execute it within this tool, to receive specialized capabilities and domain knowledge and perform the task more effectively.
+//
+// <skills_instructions>
+// When users ask you to perform tasks, check if any of the available skills can help complete the task more effectively. Skills provide specialized capabilities and domain knowledge.
+//
+// How to invoke:
+// - Use this tool with the skill name only (no arguments)
+// - Examples:
+//   - \`skill: "pdf"\` - invoke the pdf skill
+//   - \`skill: "xlsx"\` - invoke the xlsx skill
+//   - \`skill: "ms-office-suite:pdf"\` - invoke using fully qualified name
+//   - \`skill: "mcp-prompt", args: "topic"\` - invoke a model-invocable command with arguments
+//
+// Important:
+// - When a skill is relevant, you must invoke this tool IMMEDIATELY as your first action
+// - NEVER just announce or mention a skill in your text response without actually calling this tool
+// - This is a BLOCKING REQUIREMENT: invoke the relevant Skill tool BEFORE generating any other response about the task
+// - When executing scripts or loading referenced files, ALWAYS resolve absolute paths from skill's base directory. Examples:
+//   - \`bash scripts/init.sh\` -> \`bash /path/to/skill/scripts/init.sh\`
+//   - \`python scripts/helper.py\` -> \`python /path/to/skill/scripts/helper.py\`
+//   - \`reference.md\` -> \`/path/to/skill/reference.md\`
+// </skills_instructions>`;
 
 /**
  * Skill tool that enables the model to access skill definitions. The tool keeps
@@ -106,7 +106,7 @@ export class SkillTool extends BaseDeclarativeTool<SkillParams, ToolResult> {
       properties: {
         skill: {
           type: 'string',
-          description: 'The skill or command name. E.g., "pdf" or "xlsx"',
+          description: 'The skill relevant to the current task.',
         },
         args: {
           type: 'string',

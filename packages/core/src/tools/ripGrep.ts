@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ToolInvocation, ToolResult } from './tools.js';
 import { BaseDeclarativeTool, BaseToolInvocation, Kind } from './tools.js';
-import { ToolNames } from './tool-names.js';
+import { ToolDisplayNames, ToolNames } from './tool-names.js';
 import {
   resolveAndValidatePath,
   resolvePath,
@@ -607,8 +607,8 @@ export class RipGrepTool extends BaseDeclarativeTool<
   constructor(private readonly config: Config) {
     super(
       RipGrepTool.Name,
-      'Grep',
-      'A powerful search tool built on ripgrep\n\n  Usage:\n  - ALWAYS use Grep for search tasks. NEVER invoke `grep` or `rg` as a Bash command. The Grep tool has been optimized for correct permissions and access.\n  - Supports full regex syntax (e.g., "log.*Error", "function\\s+\\w+")\n  - Filter files with glob parameter (e.g., "*.js", "**/*.tsx")\n  - Use Agent tool for open-ended searches requiring multiple rounds\n  - Pattern syntax: Uses ripgrep (not grep) - special regex characters need escaping (use `interface\\{\\}` to find `interface{}` in Go code)\n',
+      ToolDisplayNames.GREP,
+      'Always use it instead of `grep` or `rg` bash commands. Is optimized for correct permissions, case-insensitive and supports full regex syntax.',
       Kind.Search,
       {
         properties: {
@@ -619,19 +619,18 @@ export class RipGrepTool extends BaseDeclarativeTool<
           },
           glob: {
             type: 'string',
-            description:
-              'Glob pattern to filter files (e.g. "*.js", "*.{ts,tsx}") - maps to rg --glob',
+            description: 'Glob pattern to filter files',
           },
           path: {
             type: 'string',
             description:
-              'File or directory to search in (rg PATH). Defaults to current working directory.',
+              'File or directory to search in. Defaults to current working directory.',
           },
           limit: {
             type: 'integer',
             minimum: 1,
             description:
-              'Limit output to first N lines/entries. Must be a positive integer. Optional - shows all matches if not specified.',
+              'Limit output to first N matching lines, shows all matches if not specified.',
           },
         },
         required: ['pattern'],

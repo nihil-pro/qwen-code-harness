@@ -312,13 +312,12 @@ export class LSTool extends BaseDeclarativeTool<LSToolParams, ToolResult> {
     super(
       LSTool.Name,
       ToolDisplayNames.LS,
-      'Lists the names of files and subdirectories directly within a specified directory path. Can optionally ignore entries matching provided glob patterns.',
+      'Lists the names of files and subdirectories of specified directory.',
       Kind.Search,
       {
         properties: {
           path: {
-            description:
-              'The absolute path to the directory to list (must be absolute, not relative)',
+            description: 'The absolute path to the directory to list',
             type: 'string',
           },
           ignore: {
@@ -329,18 +328,17 @@ export class LSTool extends BaseDeclarativeTool<LSToolParams, ToolResult> {
             type: 'array',
           },
           file_filtering_options: {
-            description:
-              'Optional: Whether to respect ignore patterns from .gitignore, .qwenignore, and configured custom Qwen ignore files',
+            description: 'Whether to respect ignore patterns from ignore files',
             type: 'object',
             properties: {
               respect_git_ignore: {
                 description:
-                  'Optional: Whether to respect .gitignore patterns when listing files. Only available in git repositories. Defaults to true.',
+                  'Whether to respect .gitignore patterns. Only available in git repositories. Defaults to true.',
                 type: 'boolean',
               },
               respect_qwen_ignore: {
                 description:
-                  'Optional: Whether to respect .qwenignore and configured custom Qwen ignore file patterns when listing files. Defaults to true.',
+                  'Whether to respect .qwenignore and configured custom Qwen ignore file patterns. Defaults to true.',
                 type: 'boolean',
               },
             },

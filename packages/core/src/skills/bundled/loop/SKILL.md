@@ -1,6 +1,6 @@
 ---
 name: loop
-description: Create a loop that runs a prompt now and follows up either on a fixed schedule or through self-paced wakeups. Usage - /loop check the build, /loop 5m check the build, /loop check the PR every 30m. /loop list to show jobs, /loop clear to cancel all.
+description: Use it to create a loop that runs a prompt now and follows up either on a fixed schedule or through self-paced wakeup.
 argument-hint: '[interval] [prompt] | list | clear'
 allowedTools:
   - cron_create
@@ -23,20 +23,10 @@ If the input (after stripping the `/loop` prefix) is exactly one of these keywor
 Parse the input after removing the `/loop` prefix:
 
 1. **Empty input**: show usage `/loop [interval] [prompt]` and stop. Do not call CronCreate or LoopWakeup in this slice.
-2. **Leading interval token**: if the first whitespace-delimited token matches `^\d+[smhd]$` (e.g. `5m`, `2h`), this is the fixed-interval recurring path. The rest is the prompt.
-3. **Trailing "every" clause**: otherwise, if the input ends with `every <N><unit>` or `every <N> <unit-word>` (e.g. `every 20m`, `every 5 minutes`, `every 2 hours`), this is the fixed-interval recurring path. Extract that interval and strip it from the prompt. Only match when what follows "every" is a time expression — `check every PR` has no interval.
+2. **Leading interval token**: if the first whitespace-delimited token matches `^\d+[smhd]$`, this is the fixed-interval recurring path. The rest is the prompt.
+3. **Trailing "every" clause**: otherwise, if the input ends with `every <N><unit>` or `every <N> <unit-word>`, this is the fixed-interval recurring path. Extract that interval and strip it from the prompt. Only match when what follows "every" is a time expression — `check every PR` has no interval.
 4. **Prompt-only input**: otherwise, the entire input is the prompt and this is the prompt-only self-paced path.
-
-If the resulting prompt is empty, show usage `/loop [interval] [prompt]` and stop.
-
-Examples:
-
-- `5m /babysit-prs` → fixed interval `5m`, prompt `/babysit-prs` (leading interval token)
-- `check the deploy every 20m` → fixed interval `20m`, prompt `check the deploy` (trailing "every" clause)
-- `run tests every 5 minutes` → fixed interval `5m`, prompt `run tests` (trailing "every" clause)
-- `check every PR` → prompt-only self-paced path, prompt `check every PR` ("every" is not followed by a time expression)
-- `check the deploy` → prompt-only self-paced path, prompt `check the deploy`
-- `5m` → empty prompt → show usage
+   If the resulting prompt is empty, show usage `/loop [interval] [prompt]` and stop.
 
 ## Prompt-only self-paced path
 
@@ -52,7 +42,7 @@ Use this path only when the user supplied a prompt and no interval.
    - Do not call LoopWakeup if the task is blocked on user input or external state that cannot be checked later.
    - Do not call LoopWakeup just to keep polling when no useful next check exists.
 4. When scheduling a continuation, call LoopWakeup with:
-   - `delaySeconds`: the next useful delay in seconds. The runtime clamps to 60–3600 (1–60 min); follow the tool's own guidance on picking a value (it accounts for the prompt-cache window).
+   - `delaySeconds`: the next useful delay in seconds. The runtime clamps to 60–3600; follow the tool's own guidance on picking a value.
    - `prompt`: `/loop ${original prompt}`
    - `reason`: a short reason for the chosen delay.
 5. Briefly tell the user what was done now. If a wakeup was scheduled, include when the next check is expected. If no wakeup was scheduled, say the loop is complete or not continuing.
@@ -63,7 +53,7 @@ Use this path only for inputs with a leading interval token or a trailing "every
 
 ### Interval to cron
 
-Supported suffixes: `s` (seconds, rounded up to nearest minute, min 1), `m` (minutes), `h` (hours), `d` (days). Convert:
+Supported suffixes: `s` (seconds), `m` (minutes), `h` (hours), `d` (days). Convert:
 
 | Interval pattern   | Cron expression        | Notes                                     |
 | ------------------ | ---------------------- | ----------------------------------------- |
@@ -73,7 +63,7 @@ Supported suffixes: `s` (seconds, rounded up to nearest minute, min 1), `m` (min
 | `Nd`               | `0 0 */N * *`          | every N days at midnight local            |
 | `Ns`               | treat as `ceil(N/60)m` | cron minimum granularity is 1 minute      |
 
-If the interval does not cleanly divide its unit (for example `7m` gives uneven gaps at `:56` to `:00`, or `90m` is 1.5 hours which cron cannot express), pick the nearest clean interval and tell the user what you rounded to before scheduling.
+If the interval does not cleanly divide its unit, pick the nearest clean interval and tell the user what you rounded to before scheduling.
 
 ### Action
 
@@ -81,10 +71,8 @@ If the interval does not cleanly divide its unit (for example `7m` gives uneven 
    - `cron`: the expression from the table above
    - `prompt`: the parsed prompt from above, verbatim (slash commands are passed through unchanged)
    - `recurring`: `true`
-   - `durable`: `true` if the user's language implies persistence ("keep doing this", "set this up permanently", "every day even after restart"). Otherwise omit (defaults to session-only).
+   - `durable`: `true` if the user's language implies persistence, otherwise omit.
 2. Briefly confirm: what is scheduled, the cron expression, the human-readable cadence, that recurring tasks auto-expire after 7 days, and that they can cancel sooner with CronDelete (include the job ID).
 3. Then immediately execute the parsed prompt now. Do not wait for the first cron fire.
    - If it is a slash command, invoke it via the Skill tool.
    - Otherwise, act on it directly.
-
-## Input

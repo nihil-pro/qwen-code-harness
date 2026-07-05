@@ -720,18 +720,17 @@ export class NotebookEditTool
     super(
       NotebookEditTool.Name,
       ToolDisplayNames.NOTEBOOK_EDIT,
-      `Edits a Jupyter notebook (.ipynb) safely at the cell level. Use this instead of ${ToolNames.EDIT} or ${ToolNames.WRITE_FILE} for notebook cells. Supports replacing, inserting, and deleting cells. Always read the notebook first with ${ToolNames.READ_FILE}; then use the cell IDs shown in that output.`,
+      `Use it only for editing a Jupyter notebook.`,
       Kind.Edit,
       {
         properties: {
           notebook_path: {
-            description:
-              'Absolute path to the Jupyter notebook file to edit. Must end with .ipynb.',
+            description: 'Absolute path to the Jupyter notebook file to edit.',
             type: 'string',
           },
           cell_id: {
             description:
-              'Target cell ID from read_file output, or cell-N 0-based fallback. Required for replace and delete. For insert, the new cell is inserted after this cell; if omitted, inserted at the beginning.',
+              'Target cell ID from read_file output, or cell-N 0-based fallback. For insert, the new cell is inserted after this cell; if omitted, inserted at the beginning.',
             type: 'string',
           },
           new_source: {

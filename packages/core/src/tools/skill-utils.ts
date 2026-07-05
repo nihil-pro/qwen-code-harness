@@ -167,7 +167,7 @@ export function renderAvailableSkillsBlock(
       if (entry.level !== undefined) {
         const descText = `${escapeXml(entry.description)}${
           entry.whenToUse ? ` — ${escapeXml(entry.whenToUse)}` : ''
-        } (${entry.level})`;
+        }`;
         return `<skill>
 <name>
 ${escapeXml(entry.name)}
@@ -175,9 +175,6 @@ ${escapeXml(entry.name)}
 <description>
 ${descText}
 </description>
-<location>
-${entry.level}
-</location>
 </skill>`;
       }
       return `<skill>

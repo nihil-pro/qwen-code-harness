@@ -361,11 +361,7 @@ class ReadFileToolInvocation extends BaseToolInvocation<
     );
     const llmContent =
       `[File ${relativePath} unchanged since last read in this session — ` +
-      `the full content was provided earlier in this conversation. ` +
-      `If you cannot retrieve that prior content (e.g. after context ` +
-      `compaction) or you suspect the file was modified outside the read/edit ` +
-      `tools (shell command, MCP tool, another process), re-read with ` +
-      `explicit offset/limit to fetch current content.]`;
+      `If you need its content, re-read with explicit offset/limit to fetch current content.]`;
     return {
       llmContent,
       returnDisplay: `Unchanged: ${relativePath}`,
@@ -394,28 +390,26 @@ export class ReadFileTool extends BaseDeclarativeTool<
     super(
       ReadFileTool.Name,
       ToolDisplayNames.READ_FILE,
-      `Reads and returns the content of a specified file. The file_path argument MUST be an absolute path. Always construct it by combining the project root with the file's relative path (e.g. project root '/path/to/project/' + relative 'foo/bar.txt' = '/path/to/project/foo/bar.txt'). If the user provides a relative path, resolve it against the project root first. If the file is large, the content will be truncated. The tool's response will clearly indicate if truncation has occurred and will provide details on how to read more of the file using the 'offset' and 'limit' parameters. Handles text, images (PNG, JPG, GIF, WEBP, SVG, BMP), PDF files, and Jupyter notebooks (.ipynb). For text files, it can read specific line ranges. For PDF files, use the 'pages' parameter to extract specific page ranges as text (e.g. '1-5'). Max 20 pages per request. This tool can read Jupyter notebooks (.ipynb) and returns structured cell content with outputs.`,
+      `Use it to receive the content of a specified file.`,
       Kind.Read,
       {
         properties: {
           file_path: {
-            description:
-              "The absolute path to the file to read (e.g., '/home/user/project/file.txt'). Relative paths are not supported. You must provide an absolute path.",
+            description: 'The absolute path to the file.',
             type: 'string',
           },
           offset: {
             description:
-              "Optional: For text files, the 0-based line number to start reading from. Requires 'limit' to be set. Use for paginating through large files.",
+              "The 0-based line number to start reading from. Requires 'limit' to be set.",
             type: 'number',
           },
           limit: {
-            description:
-              "Optional: For text files, maximum number of lines to read. Use with 'offset' to paginate through large files. If omitted, reads the entire file (if feasible, up to a default limit).",
+            description: 'For text files, maximum number of lines to read.',
             type: 'number',
           },
           pages: {
             description:
-              "Optional: For PDF files, the page range to extract as text (e.g., '1-5', '3', '10-20'). Pages are 1-indexed. Max 20 pages per request. Open-ended ranges like '3-' are not supported. When provided, PDF content is extracted as text regardless of model capabilities.",
+              'For PDF files, the page range to extract as text. Pages are 1-indexed. Max 20 pages per request.',
             type: 'string',
           },
         },
@@ -438,7 +432,7 @@ export class ReadFileTool extends BaseDeclarativeTool<
     }
 
     if (!path.isAbsolute(filePath)) {
-      return `File path must be absolute, but was relative: ${filePath}. You must provide an absolute path.`;
+      return `File path must be absolute, but was relative: ${filePath}.`;
     }
 
     if (params.offset !== undefined && params.offset < 0) {
@@ -471,7 +465,7 @@ export class ReadFileTool extends BaseDeclarativeTool<
         return `Invalid pages parameter: '${params.pages}'. Use formats like '5' or '1-10'.`;
       }
       if (parsed.lastPage === Infinity) {
-        return `Open-ended page ranges (e.g. '3-') are not supported; specify an explicit end page within the 20-page limit (e.g. '3-22').`;
+        return `Open-ended page ranges (e.g. '3-') are not supported; specify an explicit end page within the 20-page limit.`;
       }
       const maxPages = 20;
       if (parsed.lastPage - parsed.firstPage + 1 > maxPages) {

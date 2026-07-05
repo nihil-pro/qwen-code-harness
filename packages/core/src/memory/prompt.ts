@@ -7,20 +7,11 @@
 const MAX_MANAGED_AUTO_MEMORY_INDEX_LINES = 200;
 const MAX_MANAGED_AUTO_MEMORY_INDEX_BYTES = 25_000;
 
-const DIR_EXISTS_GUIDANCE =
-  'This directory already exists — write to it directly with the write_file tool (do not run mkdir or check for its existence).';
+const DIR_EXISTS_GUIDANCE = 'This directory already exists!';
 
-export const MEMORY_FRONTMATTER_EXAMPLE: readonly string[] = [
-  '```markdown',
-  '---',
-  'name: {{memory name}}',
-  'description: {{one-line description — used to decide relevance in future conversations, so be specific}}',
-  'type: {{user, feedback, project, reference}}',
-  '---',
-  '',
-  '{{memory content — for feedback/project types, structure as: rule/fact, then **Why:** and **How to apply:** lines}}',
-  '```',
-];
+export const MEMORY_FRONTMATTER_EXAMPLE = `
+Must be a markdown with a yaml frontmatter with name (memory name), description (one-line description used to decide relevance in future conversations), and type (user, feedback, project or reference).
+`;
 
 export const TYPES_SECTION_INDIVIDUAL: readonly string[] = [
   '## Types of memory',

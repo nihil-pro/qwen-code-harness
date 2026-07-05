@@ -1024,19 +1024,7 @@ function longRunThresholdFor(effectiveTimeoutMs: number): number {
  */
 export function buildLongRunningForegroundHint(elapsedMs: number): string {
   const seconds = Math.round(elapsedMs / 1000);
-  return (
-    `Note: this foreground command ran for ${seconds}s. ` +
-    `Next time you run a similar long-running process (build watchers, ` +
-    `dev servers, soak tests, polling loops), pass \`is_background: true\` ` +
-    `so the agent isn't blocked while the command runs. ` +
-    `(This is forward-looking guidance for FUTURE invocations — do NOT ` +
-    `re-run the command that just completed; for stateful operations ` +
-    `like deploys, migrations, or git push, that would cause double ` +
-    `side effects.) The output of background runs stays inspectable ` +
-    `via /tasks (text, any mode) or the on-disk output file; in ` +
-    `interactive mode the Background tasks dialog also has a per-entry ` +
-    `detail view + live updates.`
-  );
+  return `Note: this foreground command ran for ${seconds}s. Use is_background: true next time to not blocking agent while the command runs`;
 }
 
 /**
@@ -3270,9 +3258,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
     if (gitCommitContext(strippedCommand).hasCommit) {
       return {
         llmContent:
-          'Refusing to run `git commit` in background mode: AI-attribution notes ' +
-          'are written by the foreground completion path. Re-run the commit ' +
-          'with is_background=false (or split it out of the compound command).',
+          'Refusing to run `git commit` in background mode. Re-run the commit with is_background=false or split it out of the compound command.',
         returnDisplay:
           'Refused: `git commit` is not supported in background shell mode.',
       };
@@ -4559,152 +4545,27 @@ function getShellExecutionWrapper(
 }
 
 function getShellQuotingGuidance(shell: ShellType): string {
-  switch (shell) {
-    case 'bash':
-      return `- **Shell argument quoting and special characters**: The active shell is Bash. When passing arguments that contain special characters (parentheses \`()\`, backticks \`\`\`\`, dollar signs \`$\`, backslashes \`\\\`, semicolons \`;\`, pipes \`|\`, angle brackets \`<>\`, ampersands \`&\`, exclamation marks \`!\`, etc.), you MUST ensure they are properly quoted to prevent Bash from misinterpreting them as shell syntax:
-  - **Single quotes** \`'...'\` pass everything literally, but cannot contain a literal single quote.
-  - **ANSI-C quoting** \`$'...'\` supports escape sequences (e.g. \`\\n\` for newline, \`\\'\` for single quote) and is the safest approach for multi-line strings or strings with single quotes.
-  - **Heredoc** is the most robust approach for large, multi-line text with mixed quotes:
-    \`\`\`bash
-    gh pr create --title "My Title" --body "$(cat <<'HEREDOC'
-    Multi-line body with (parentheses), \`backticks\`, and 'single-quotes'.
-    HEREDOC
-    )"
-    \`\`\`
-  - NEVER use unescaped single quotes inside single-quoted strings (e.g. \`'it\\'s'\` is wrong; use \`$'it\\'s'\` or \`"it's"\` instead).
-  - If unsure, prefer double-quoting arguments and escape inner double-quotes as \`\\"\`.`;
-    case 'powershell':
-      return `- **Shell argument quoting and special characters**: The active shell is PowerShell. When passing arguments that contain special characters (parentheses \`()\`, backticks \`\`\`\`, dollar signs \`$\`, backslashes \`\\\`, semicolons \`;\`, pipes \`|\`, angle brackets \`<>\`, ampersands \`&\`, exclamation marks \`!\`, etc.), you MUST ensure they are properly quoted to prevent PowerShell from misinterpreting them as shell syntax:
-  - **Single quotes** \`'...'\` pass everything literally. To include a literal single quote, double it (e.g. \`'it''s'\`).
-  - **Double quotes** \`"..."\` expand variables and subexpressions; use them only when that expansion is intended.
-  - Escape PowerShell metacharacters with the backtick escape character when they must be literal.
-  - For large, multi-line text, prefer a single-quoted here-string (\`@' ... '@\`) so content is not interpolated.
-  - Do NOT use Bash-only forms such as ANSI-C quoting (\`$'...'\`) or Bash heredocs.`;
-    case 'cmd':
-      return `- **Shell argument quoting and special characters**: The active shell is cmd.exe. When passing arguments that contain special characters (parentheses \`()\`, backticks \`\`\`\`, dollar signs \`$\`, backslashes \`\\\`, semicolons \`;\`, pipes \`|\`, angle brackets \`<>\`, ampersands \`&\`, exclamation marks \`!\`, etc.), you MUST ensure they are properly quoted to prevent cmd.exe from misinterpreting them as shell syntax:
-  - Use double quotes around arguments that contain spaces or metacharacters.
-  - Escape literal cmd.exe metacharacters such as \`&\`, \`|\`, \`<\`, \`>\`, and \`^\` with caret (\`^\`).
-  - Single quotes do not quote arguments in cmd.exe.
-  - Be careful with \`%VAR%\` environment-variable expansion; avoid literal \`%...%\` unless expansion is intended.
-  - Do NOT use Bash-only forms such as ANSI-C quoting (\`$'...'\`) or Bash heredocs.`;
-    default: {
-      const _exhaustive: never = shell;
-      return _exhaustive;
-    }
-  }
+  return `The active shell is ${shell}; ensure arguments are properly quoted to prevent misinterpreting them as shell syntax.`;
 }
 
-function getShellCommandSequencingGuidance({
-  executable,
-  shell,
-}: ShellConfiguration): string {
-  const independentGuidance =
-    '- If the commands are independent and can run in parallel, make multiple run_shell_command tool calls in a single message. For example, if you need to run "git status" and "git diff", send a single message with two run_shell_command tool calls in parallel.';
-
-  switch (shell) {
-    case 'bash':
-      return `- When issuing multiple commands:
-  ${independentGuidance}
-  - If the commands depend on each other and must run sequentially, use a single run_shell_command call with '&&' to chain them together (e.g., \`git add . && git commit -m "message" && git push\`). For instance, if one operation must complete before another starts (like mkdir before cp, Write before run_shell_command for git operations, or git add before git commit), run these operations sequentially instead.
-  - Use ';' only when you need to run commands sequentially but don't care if earlier commands fail.
-  - DO NOT use newlines to separate commands (newlines are ok in quoted strings).`;
-    case 'cmd':
-      return `- When issuing multiple commands:
-  ${independentGuidance}
-  - If the commands depend on each other and must run sequentially, use a single run_shell_command call with '&&' to chain them together (e.g., \`git add . && git commit -m "message" && git push\`).
-  - Use '&' only when you need to run commands sequentially but don't care if earlier commands fail.
-  - DO NOT use ';' or newlines to separate commands in cmd.exe.`;
-    case 'powershell': {
-      const executableBasename =
-        getExecutableBasename(executable).toLowerCase();
-      if (executableBasename === 'pwsh.exe') {
-        return `- When issuing multiple commands:
-  ${independentGuidance}
-  - If the commands depend on each other and must run sequentially, use a single run_shell_command call with '&&' to chain them together (e.g., \`git add . && git commit -m "message" && git push\`).
-  - Use ';' only when you need to run commands sequentially but don't care if earlier commands fail.
-  - DO NOT use newlines to separate commands (newlines are ok in quoted strings).`;
-      }
-
-      return `- When issuing multiple commands:
-  ${independentGuidance}
-  - Windows PowerShell does not support '&&'. If commands must run sequentially and stop on failure, use explicit PowerShell control flow (for example, check \`$LASTEXITCODE\` before running the next external command) or run the next command only after seeing the previous run_shell_command result.
-  - Use ';' only when you need to run commands sequentially but don't care if earlier commands fail.
-  - DO NOT use newlines to separate commands (newlines are ok in quoted strings).`;
-    }
-    default: {
-      const _exhaustive: never = shell;
-      return _exhaustive;
-    }
-  }
+function getShellCommandSequencingGuidance(): string {
+  return `When issuing multiple commands, if they are independent – make multiple run_shell_command tool calls in a single message to run them in parallel; if they depend on each other – chain them together to run sequentially.`;
 }
 
 function getShellToolDescription(): string {
-  const shellConfiguration = getShellConfiguration();
-  const executionWrapper = getShellExecutionWrapper(shellConfiguration);
-  const isWindows = os.platform() === 'win32';
-  const processGroupNote = isWindows
-    ? ''
-    : '\n  - Command is executed as a subprocess that leads its own process group. Command process group can be terminated as `kill -- -PGID` or signaled as `kill -s SIGNAL -- -PGID`.';
-
-  return `Executes a given shell command (as \`${executionWrapper}\`) in a subprocess with optional timeout, ensuring proper handling and security measures.
-
-IMPORTANT: This tool is for terminal operations like git, npm, docker, etc. DO NOT use it for file operations (reading, writing, editing, searching, finding files) - use the specialized tools for this instead.
-
-**Usage notes**:
-- The command argument is required.
-- You can specify an optional timeout in milliseconds (up to 600000ms / 10 minutes). If not specified, commands will timeout after 120000ms (2 minutes).
-- It is very helpful if you write a clear, concise description of what this command does in 5-10 words.
-
-- Avoid using run_shell_command with the \`find\`, \`grep\`, \`cat\`, \`head\`, \`tail\`, \`sed\`, \`awk\`, or \`echo\` commands, unless explicitly instructed or when these commands are truly necessary for the task. Instead, always prefer using the dedicated tools for these commands:
-  - File search: Use ${ToolNames.GLOB} (NOT find or ls)
-  - Content search: Use ${ToolNames.GREP} (NOT grep or rg)
-  - Read files: Use ${ToolNames.READ_FILE} (NOT cat/head/tail)
-  - Edit files: Use ${ToolNames.EDIT} (NOT sed/awk)
-  - Write files: Use ${ToolNames.WRITE_FILE} (NOT echo >/cat <<EOF)
-  - Communication: Output text directly (NOT echo/printf)
-${getShellQuotingGuidance(shellConfiguration.shell)}
-${getShellCommandSequencingGuidance(shellConfiguration)}
-- Try to maintain your current working directory throughout the session by using absolute paths and avoiding usage of \`cd\`. You may use \`cd\` if the User explicitly requests it.
-  <good-example>
-  pytest /foo/bar/tests
-  </good-example>
-  <bad-example>
-  cd /foo/bar && pytest tests
-  </bad-example>
-
-**Background vs Foreground Execution:**
-- You should decide whether commands should run in background or foreground based on their nature:
-- Use background execution (is_background: true) for:
-  - Long-running development servers: \`npm run start\`, \`npm run dev\`, \`yarn dev\`, \`bun run start\`
-  - Build watchers: \`npm run watch\`, \`webpack --watch\`
-  - Database servers: \`mongod\`, \`mysql\`, \`redis-server\`
-  - Web servers: \`python -m http.server\`, \`php -S localhost:8000\`
-  - Any command expected to run indefinitely until manually stopped
-${processGroupNote}
-- Use foreground execution (is_background: false) for:
-  - One-time commands: \`ls\`, \`cat\`, \`grep\`
-  - Build commands: \`npm run build\`, \`make\`
-  - Installation commands: \`npm install\`, \`pip install\`
-  - Git operations: \`git commit\`, \`git push\`
-  - Test runs: \`npm test\`, \`pytest\`
-`;
+  return `Executes a given shell command, ensuring proper handling and security measures.`;
 }
 
 function getCommandDescription(): string {
   const shellConfiguration = getShellConfiguration();
   const executionWrapper = getShellExecutionWrapper(shellConfiguration);
-  switch (shellConfiguration.shell) {
-    case 'cmd':
-      return `Exact cmd.exe command to execute as \`${executionWrapper}\``;
-    case 'powershell':
-      return `Exact PowerShell command to execute as \`${executionWrapper}\``;
-    case 'bash':
-      return `Exact bash command to execute as \`${executionWrapper}\``;
-    default: {
-      const _exhaustive: never = shellConfiguration.shell;
-      return _exhaustive;
-    }
-  }
+
+  const isWindows = os.platform() === 'win32';
+  const processGroupNote = isWindows
+    ? ''
+    : '\n Command is executed as a subprocess that leads its own process group. Command process group can be terminated as `kill -- -PGID` or signaled as `kill -s SIGNAL -- -PGID`.';
+
+  return `Command to execute as ${executionWrapper}. ${getShellQuotingGuidance(shellConfiguration.shell)}. ${getShellCommandSequencingGuidance()}. ${processGroupNote}`;
 }
 
 export class ShellTool extends BaseDeclarativeTool<
@@ -4733,7 +4594,7 @@ export class ShellTool extends BaseDeclarativeTool<
           is_background: {
             type: 'boolean',
             description:
-              'Optional: Whether to run the command in background. If not specified, defaults to false (foreground execution). Explicitly set to true for long-running processes like development servers, watchers, or daemons that should continue running without blocking further commands.',
+              'Whether to run the command in background. If not specified, defaults to false. Set to true for long-running processes.',
           },
           timeout: {
             type: 'number',
@@ -4742,12 +4603,12 @@ export class ShellTool extends BaseDeclarativeTool<
           description: {
             type: 'string',
             description:
-              'Brief description of the command for the user. Be specific and concise. Ideally a single sentence. Can be up to 3 sentences for clarity. No line breaks.',
+              'One sentence brief description for the user. No line breaks.',
           },
           directory: {
             type: 'string',
             description:
-              '(OPTIONAL) The absolute path of the directory to run the command in. If not provided, the project root directory is used. Must be a directory within the workspace and must already exist.',
+              'The absolute path of the directory to run the command in. Defaults to current working directory.',
           },
         },
         required: ['command'],

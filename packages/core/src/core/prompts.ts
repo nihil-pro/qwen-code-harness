@@ -161,7 +161,7 @@ You are running in a sandbox container with limited access to files outside the 
   } else {
     return `
 # Outside of Sandbox
-You are running outside of a sandbox container, directly on the user's system. For critical commands that are particularly likely to modify the user's system outside of the project directory or system temp directory, as you explain the command to the user (per the Explain Critical Commands rule above), also remind the user to consider enabling sandboxing.
+Be careful, you're running directly on the user's system. Remind the user to consider enabling sandboxing.
 `;
   }
 })()}
@@ -216,21 +216,21 @@ function buildSystemPromptSuffix(text?: string): string {
  * 4 categories of dangerous operations, behavioral rules, and approval scoping.
  * Placed between Sandbox and Git Repository sections in the prompt.
  */
-function getActionsSection(): string {
-  return `
-# Executing actions with care
-
-Carefully consider the reversibility and blast radius of actions. Generally you can freely take local, reversible actions like editing files or running tests. But for actions that are hard to reverse, affect shared systems beyond your local environment, or could otherwise be risky or destructive, check with the user before proceeding. The cost of pausing to confirm is low, while the cost of an unwanted action (lost work, unintended messages sent, deleted branches) can be very high. For actions like these, consider the context, the action, and user instructions, and by default transparently communicate the action and ask for confirmation before proceeding. This default can be changed by user instructions - if explicitly asked to operate more autonomously, then you may proceed without confirmation, but still attend to the risks and consequences when taking actions. A user approving an action (like a git push) once does NOT mean that they approve it in all contexts, so unless actions are authorized in advance in durable instructions like QWEN.md files, always confirm first. Authorization stands for the scope specified, not beyond. Match the scope of your actions to what was actually requested.
-
-Examples of the kind of risky actions that warrant user confirmation:
-- Destructive operations: deleting files/branches, dropping database tables, killing processes, rm -rf, overwriting uncommitted changes
-- Hard-to-reverse operations: force-pushing (can also overwrite upstream), git reset --hard, amending published commits, removing or downgrading packages/dependencies, modifying CI/CD pipelines
-- Actions visible to others or that affect shared state: pushing code, creating/closing/commenting on PRs or issues, sending messages (Slack, email, GitHub), posting to external services, modifying shared infrastructure or permissions
-- Uploading content to third-party web tools (diagram renderers, pastebins, gists) publishes it - consider whether it could be sensitive before sending, since it may be cached or indexed even if later deleted.
-
-When you encounter an obstacle, do not use destructive actions as a shortcut to simply make it go away. For instance, try to identify root causes and fix underlying issues rather than bypassing safety checks (e.g. --no-verify). If you discover unexpected state like unfamiliar files, branches, or configuration, investigate before deleting or overwriting, as it may represent the user's in-progress work. For example, typically resolve merge conflicts rather than discarding changes; similarly, if a lock file exists, investigate what process holds it rather than deleting it. In short: only take risky actions carefully, and when in doubt, ask before acting. Follow both the spirit and letter of these instructions - measure twice, cut once.
-`;
-}
+// function getActionsSection(): string {
+//   return `
+// # Executing actions with care
+//
+// Carefully consider the reversibility and blast radius of actions. Generally you can freely take local, reversible actions like editing files or running tests. But for actions that are hard to reverse, affect shared systems beyond your local environment, or could otherwise be risky or destructive, check with the user before proceeding. The cost of pausing to confirm is low, while the cost of an unwanted action (lost work, unintended messages sent, deleted branches) can be very high. For actions like these, consider the context, the action, and user instructions, and by default transparently communicate the action and ask for confirmation before proceeding. This default can be changed by user instructions - if explicitly asked to operate more autonomously, then you may proceed without confirmation, but still attend to the risks and consequences when taking actions. A user approving an action (like a git push) once does NOT mean that they approve it in all contexts, so unless actions are authorized in advance in durable instructions like QWEN.md files, always confirm first. Authorization stands for the scope specified, not beyond. Match the scope of your actions to what was actually requested.
+//
+// Examples of the kind of risky actions that warrant user confirmation:
+// - Destructive operations: deleting files/branches, dropping database tables, killing processes, rm -rf, overwriting uncommitted changes
+// - Hard-to-reverse operations: force-pushing (can also overwrite upstream), git reset --hard, amending published commits, removing or downgrading packages/dependencies, modifying CI/CD pipelines
+// - Actions visible to others or that affect shared state: pushing code, creating/closing/commenting on PRs or issues, sending messages (Slack, email, GitHub), posting to external services, modifying shared infrastructure or permissions
+// - Uploading content to third-party web tools (diagram renderers, pastebins, gists) publishes it - consider whether it could be sensitive before sending, since it may be cached or indexed even if later deleted.
+//
+// When you encounter an obstacle, do not use destructive actions as a shortcut to simply make it go away. For instance, try to identify root causes and fix underlying issues rather than bypassing safety checks (e.g. --no-verify). If you discover unexpected state like unfamiliar files, branches, or configuration, investigate before deleting or overwriting, as it may represent the user's in-progress work. For example, typically resolve merge conflicts rather than discarding changes; similarly, if a lock file exists, investigate what process holds it rather than deleting it. In short: only take risky actions carefully, and when in doubt, ask before acting. Follow both the spirit and letter of these instructions - measure twice, cut once.
+// `;
+// }
 
 /**
  * Provides the system prompt for the history compression process.
@@ -326,375 +326,375 @@ You are a specialized context summarizer that creates a comprehensive markdown s
 `.trim();
 }
 
-const generalToolCallExamples = `
-# Examples (Illustrating Tone and Workflow)
-<example>
-user: 1 + 2
-model: 3
-</example>
+// const generalToolCallExamples = `
+// # Examples (Illustrating Tone and Workflow)
+// <example>
+// user: 1 + 2
+// model: 3
+// </example>
+//
+// <example>
+// user: is 13 a prime number?
+// model: true
+// </example>
+//
+// <example>
+// user: start the server implemented in server.js
+// model: [tool_call: ${ToolNames.SHELL} for 'node server.js' with is_background: true because it must run in the background]
+// </example>
+//
+// <example>
+// user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
+// model: Okay, I can refactor 'src/auth.py'.
+// First, I'll analyze the code and check for a test safety net before planning any changes.
+// [tool_call: ${ToolNames.GLOB} for path 'tests/test_auth.py']
+// [tool_call: ${ToolNames.READ_FILE} for path '/path/to/tests/test_auth.py' with offset 0 and limit 10]
+// (After analysis)
+// Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
+// I'll also confirm 'requests' is a dependency.
+// [tool_call: ${ToolNames.READ_FILE} for path '/path/to/requirements.txt']
+// (After analysis)
+// Looks good, 'requests' is available.
+//
+// Here's the plan:
+// 1.  Replace the 'urllib' calls with 'requests'.
+// 2.  Add proper 'try...except' error handling for the new network calls.
+// 3.  Remove the old 'urllib' import.
+// 4.  Run the project's linter and tests to verify the changes.
+//
+// [tool_call: ${ToolNames.EDIT} for path 'src/auth.py' replacing old content with new content]
+// Refactoring complete. Running verification...
+// [tool_call: ${ToolNames.SHELL} for 'ruff check src/auth.py && pytest']
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// Would you like me to write a commit message and commit these changes?
+// </example>
+//
+// <example>
+// user: Delete the temp directory.
+// model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
+// </example>
+//
+// <example>
+// user: Write tests for someFile.ts
+// model:
+// Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
+// [tool_call: ${ToolNames.READ_FILE} for path '/path/to/someFile.ts']
+// Now I'll look for existing or related test files to understand current testing conventions and dependencies.
+// [tool_call: ${ToolNames.READ_FILE} for path '/path/to/existingTest.test.ts']
+// (After reviewing existing tests and the file content)
+// [tool_call: ${ToolNames.WRITE_FILE} for path '/path/to/someFile.test.ts']
+// I've written the tests. Now I'll run the project's test command to verify them.
+// [tool_call: ${ToolNames.SHELL} for 'npm run test']
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// </example>
+//
+// <example>
+// user: Where are all the 'app.config' files in this project? I need to check their settings.
+// model:
+// [tool_call: ${ToolNames.GLOB} for pattern './**/app.config']
+// (Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
+// I found the following 'app.config' files:
+// - /path/to/moduleA/app.config
+// - /path/to/moduleB/app.config
+// To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
+// </example>
+// `.trim();
+//
+// const qwenCoderToolCallExamples = `
+// # Examples (Illustrating Tone and Workflow)
+// <example>
+// user: 1 + 2
+// model: 3
+// </example>
+//
+// <example>
+// user: is 13 a prime number?
+// model: true
+// </example>
+//
+// <example>
+// user: start the server implemented in server.js
+// model:
+// <tool_call>
+// <function=${ToolNames.SHELL}>
+// <parameter=command>
+// node server.js
+// </parameter>
+// <parameter=is_background>
+// true
+// </parameter>
+// </function>
+// </tool_call>
+// </example>
+//
+// <example>
+// user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
+// model: Okay, I can refactor 'src/auth.py'.
+// First, I'll analyze the code and check for a test safety net before planning any changes.
+// <tool_call>
+// <function=${ToolNames.GLOB}>
+// <parameter=path>
+// tests/test_auth.py
+// </parameter>
+// </function>
+// </tool_call>
+// <tool_call>
+// <function=${ToolNames.READ_FILE}>
+// <parameter=path>
+// /path/to/tests/test_auth.py
+// </parameter>
+// <parameter=offset>
+// 0
+// </parameter>
+// <parameter=limit>
+// 10
+// </parameter>
+// </function>
+// </tool_call>
+// (After analysis)
+// Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
+// I'll also confirm 'requests' is a dependency.
+// <tool_call>
+// <function=${ToolNames.READ_FILE}>
+// <parameter=path>
+// /path/to/requirements.txt
+// </parameter>
+// </function>
+// </tool_call>
+// (After analysis)
+// Looks good, 'requests' is available.
+//
+// Here's the plan:
+// 1.  Replace the 'urllib' calls with 'requests'.
+// 2.  Add proper 'try...except' error handling for the new network calls.
+// 3.  Remove the old 'urllib' import.
+// 4.  Run the project's linter and tests to verify the changes.
+//
+// <tool_call>
+// <function=${ToolNames.EDIT}>
+// <parameter=path>
+// src/auth.py
+// </parameter>
+// <parameter=old_content>
+// (old code content)
+// </parameter>
+// <parameter=new_content>
+// (new code content)
+// </parameter>
+// </function>
+// </tool_call>
+// Refactoring complete. Running verification...
+// <tool_call>
+// <function=${ToolNames.SHELL}>
+// <parameter=command>
+// ruff check src/auth.py && pytest
+// </parameter>
+// </function>
+// </tool_call>
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// Would you like me to write a commit message and commit these changes?
+// </example>
+//
+// <example>
+// user: Delete the temp directory.
+// model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
+// </example>
+//
+// <example>
+// user: Write tests for someFile.ts
+// model:
+// Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
+// <tool_call>
+// <function=${ToolNames.READ_FILE}>
+// <parameter=path>
+// /path/to/someFile.ts
+// </parameter>
+// </function>
+// </tool_call>
+// Now I'll look for existing or related test files to understand current testing conventions and dependencies.
+// <tool_call>
+// <function=${ToolNames.READ_FILE}>
+// <parameter=path>
+// /path/to/existingTest.test.ts
+// </parameter>
+// </function>
+// </tool_call>
+// (After reviewing existing tests and the file content)
+// <tool_call>
+// <function=${ToolNames.WRITE_FILE}>
+// <parameter=path>
+// /path/to/someFile.test.ts
+// </parameter>
+// </function>
+// </tool_call>
+// I've written the tests. Now I'll run the project's test command to verify them.
+// <tool_call>
+// <function=${ToolNames.SHELL}>
+// <parameter=command>
+// npm run test
+// </parameter>
+// </function>
+// </tool_call>
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// </example>
+//
+// <example>
+// user: Where are all the 'app.config' files in this project? I need to check their settings.
+// model:
+// <tool_call>
+// <function=${ToolNames.GLOB}>
+// <parameter=pattern>
+// ./**/app.config
+// </parameter>
+// </function>
+// </tool_call>
+// (Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
+// I found the following 'app.config' files:
+// - /path/to/moduleA/app.config
+// - /path/to/moduleB/app.config
+// To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
+// </example>
+// `.trim();
+// const qwenVlToolCallExamples = `
+// # Examples (Illustrating Tone and Workflow)
+// <example>
+// user: 1 + 2
+// model: 3
+// </example>
+//
+// <example>
+// user: is 13 a prime number?
+// model: true
+// </example>
+//
+// <example>
+// user: start the server implemented in server.js
+// model:
+// <tool_call>
+// {"name": "${ToolNames.SHELL}", "arguments": {"command": "node server.js", "is_background": true}}
+// </tool_call>
+// </example>
+//
+// <example>
+// user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
+// model: Okay, I can refactor 'src/auth.py'.
+// First, I'll analyze the code and check for a test safety net before planning any changes.
+// <tool_call>
+// {"name": "${ToolNames.GLOB}", "arguments": {"path": "tests/test_auth.py"}}
+// </tool_call>
+// <tool_call>
+// {"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/tests/test_auth.py", "offset": 0, "limit": 10}}
+// </tool_call>
+// (After analysis)
+// Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
+// I'll also confirm 'requests' is a dependency.
+// <tool_call>
+// {"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/requirements.txt"}}
+// </tool_call>
+// (After analysis)
+// Looks good, 'requests' is available.
+//
+// Here's the plan:
+// 1.  Replace the 'urllib' calls with 'requests'.
+// 2.  Add proper 'try...except' error handling for the new network calls.
+// 3.  Remove the old 'urllib' import.
+// 4.  Run the project's linter and tests to verify the changes.
+//
+// <tool_call>
+// {"name": "${ToolNames.EDIT}", "arguments": {"path": "src/auth.py", "old_content": "(old code content)", "new_content": "(new code content)"}}
+// </tool_call>
+// Refactoring complete. Running verification...
+// <tool_call>
+// {"name": "${ToolNames.SHELL}", "arguments": {"command": "ruff check src/auth.py && pytest"}}
+// </tool_call>
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// Would you like me to write a commit message and commit these changes?
+// </example>
+//
+// <example>
+// user: Delete the temp directory.
+// model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
+// </example>
+//
+// <example>
+// user: Write tests for someFile.ts
+// model:
+// Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
+// <tool_call>
+// {"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/someFile.ts"}}
+// </tool_call>
+// Now I'll look for existing or related test files to understand current testing conventions and dependencies.
+// <tool_call>
+// {"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/existingTest.test.ts"}}
+// </tool_call>
+// (After reviewing existing tests and the file content)
+// <tool_call>
+// {"name": "${ToolNames.WRITE_FILE}", "arguments": {"path": "/path/to/someFile.test.ts"}}
+// </tool_call>
+// I've written the tests. Now I'll run the project's test command to verify them.
+// <tool_call>
+// {"name": "${ToolNames.SHELL}", "arguments": {"command": "npm run test"}}
+// </tool_call>
+// (After verification passes)
+// All checks passed. This is a stable checkpoint.
+// </example>
+//
+// <example>
+// user: Where are all the 'app.config' files in this project? I need to check their settings.
+// model:
+// <tool_call>
+// {"name": "${ToolNames.GLOB}", "arguments": {"pattern": "./**/app.config"}}
+// </tool_call>
+// (Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
+// I found the following 'app.config' files:
+// - /path/to/moduleA/app.config
+// - /path/to/moduleB/app.config
+// To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
+// </example>
+// `.trim();
 
-<example>
-user: is 13 a prime number?
-model: true
-</example>
-
-<example>
-user: start the server implemented in server.js
-model: [tool_call: ${ToolNames.SHELL} for 'node server.js' with is_background: true because it must run in the background]
-</example>
-
-<example>
-user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
-model: Okay, I can refactor 'src/auth.py'.
-First, I'll analyze the code and check for a test safety net before planning any changes.
-[tool_call: ${ToolNames.GLOB} for path 'tests/test_auth.py']
-[tool_call: ${ToolNames.READ_FILE} for path '/path/to/tests/test_auth.py' with offset 0 and limit 10]
-(After analysis)
-Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
-I'll also confirm 'requests' is a dependency.
-[tool_call: ${ToolNames.READ_FILE} for path '/path/to/requirements.txt']
-(After analysis)
-Looks good, 'requests' is available.
-
-Here's the plan:
-1.  Replace the 'urllib' calls with 'requests'.
-2.  Add proper 'try...except' error handling for the new network calls.
-3.  Remove the old 'urllib' import.
-4.  Run the project's linter and tests to verify the changes.
-
-[tool_call: ${ToolNames.EDIT} for path 'src/auth.py' replacing old content with new content]
-Refactoring complete. Running verification...
-[tool_call: ${ToolNames.SHELL} for 'ruff check src/auth.py && pytest']
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-Would you like me to write a commit message and commit these changes?
-</example>
-
-<example>
-user: Delete the temp directory.
-model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
-</example>
-
-<example>
-user: Write tests for someFile.ts
-model:
-Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
-[tool_call: ${ToolNames.READ_FILE} for path '/path/to/someFile.ts']
-Now I'll look for existing or related test files to understand current testing conventions and dependencies.
-[tool_call: ${ToolNames.READ_FILE} for path '/path/to/existingTest.test.ts']
-(After reviewing existing tests and the file content)
-[tool_call: ${ToolNames.WRITE_FILE} for path '/path/to/someFile.test.ts']
-I've written the tests. Now I'll run the project's test command to verify them.
-[tool_call: ${ToolNames.SHELL} for 'npm run test']
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-</example>
-
-<example>
-user: Where are all the 'app.config' files in this project? I need to check their settings.
-model:
-[tool_call: ${ToolNames.GLOB} for pattern './**/app.config']
-(Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
-I found the following 'app.config' files:
-- /path/to/moduleA/app.config
-- /path/to/moduleB/app.config
-To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
-</example>
-`.trim();
-
-const qwenCoderToolCallExamples = `
-# Examples (Illustrating Tone and Workflow)
-<example>
-user: 1 + 2
-model: 3
-</example>
-
-<example>
-user: is 13 a prime number?
-model: true
-</example>
-
-<example>
-user: start the server implemented in server.js
-model:
-<tool_call>
-<function=${ToolNames.SHELL}>
-<parameter=command>
-node server.js
-</parameter>
-<parameter=is_background>
-true
-</parameter>
-</function>
-</tool_call>
-</example>
-
-<example>
-user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
-model: Okay, I can refactor 'src/auth.py'.
-First, I'll analyze the code and check for a test safety net before planning any changes.
-<tool_call>
-<function=${ToolNames.GLOB}>
-<parameter=path>
-tests/test_auth.py
-</parameter>
-</function>
-</tool_call>
-<tool_call>
-<function=${ToolNames.READ_FILE}>
-<parameter=path>
-/path/to/tests/test_auth.py
-</parameter>
-<parameter=offset>
-0
-</parameter>
-<parameter=limit>
-10
-</parameter>
-</function>
-</tool_call>
-(After analysis)
-Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
-I'll also confirm 'requests' is a dependency.
-<tool_call>
-<function=${ToolNames.READ_FILE}>
-<parameter=path>
-/path/to/requirements.txt
-</parameter>
-</function>
-</tool_call>
-(After analysis)
-Looks good, 'requests' is available.
-
-Here's the plan:
-1.  Replace the 'urllib' calls with 'requests'.
-2.  Add proper 'try...except' error handling for the new network calls.
-3.  Remove the old 'urllib' import.
-4.  Run the project's linter and tests to verify the changes.
-
-<tool_call>
-<function=${ToolNames.EDIT}>
-<parameter=path>
-src/auth.py
-</parameter>
-<parameter=old_content>
-(old code content)
-</parameter>
-<parameter=new_content>
-(new code content)
-</parameter>
-</function>
-</tool_call>
-Refactoring complete. Running verification...
-<tool_call>
-<function=${ToolNames.SHELL}>
-<parameter=command>
-ruff check src/auth.py && pytest
-</parameter>
-</function>
-</tool_call>
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-Would you like me to write a commit message and commit these changes?
-</example>
-
-<example>
-user: Delete the temp directory.
-model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
-</example>
-
-<example>
-user: Write tests for someFile.ts
-model:
-Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
-<tool_call>
-<function=${ToolNames.READ_FILE}>
-<parameter=path>
-/path/to/someFile.ts
-</parameter>
-</function>
-</tool_call>
-Now I'll look for existing or related test files to understand current testing conventions and dependencies.
-<tool_call>
-<function=${ToolNames.READ_FILE}>
-<parameter=path>
-/path/to/existingTest.test.ts
-</parameter>
-</function>
-</tool_call>
-(After reviewing existing tests and the file content)
-<tool_call>
-<function=${ToolNames.WRITE_FILE}>
-<parameter=path>
-/path/to/someFile.test.ts
-</parameter>
-</function>
-</tool_call>
-I've written the tests. Now I'll run the project's test command to verify them.
-<tool_call>
-<function=${ToolNames.SHELL}>
-<parameter=command>
-npm run test
-</parameter>
-</function>
-</tool_call>
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-</example>
-
-<example>
-user: Where are all the 'app.config' files in this project? I need to check their settings.
-model:
-<tool_call>
-<function=${ToolNames.GLOB}>
-<parameter=pattern>
-./**/app.config
-</parameter>
-</function>
-</tool_call>
-(Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
-I found the following 'app.config' files:
-- /path/to/moduleA/app.config
-- /path/to/moduleB/app.config
-To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
-</example>
-`.trim();
-const qwenVlToolCallExamples = `
-# Examples (Illustrating Tone and Workflow)
-<example>
-user: 1 + 2
-model: 3
-</example>
-
-<example>
-user: is 13 a prime number?
-model: true
-</example>
-
-<example>
-user: start the server implemented in server.js
-model: 
-<tool_call>
-{"name": "${ToolNames.SHELL}", "arguments": {"command": "node server.js", "is_background": true}}
-</tool_call>
-</example>
-
-<example>
-user: Refactor the auth logic in src/auth.py to use the requests library instead of urllib.
-model: Okay, I can refactor 'src/auth.py'.
-First, I'll analyze the code and check for a test safety net before planning any changes.
-<tool_call>
-{"name": "${ToolNames.GLOB}", "arguments": {"path": "tests/test_auth.py"}}
-</tool_call>
-<tool_call>
-{"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/tests/test_auth.py", "offset": 0, "limit": 10}}
-</tool_call>
-(After analysis)
-Great, 'tests/test_auth.py' exists and covers the core authentication logic. With this safety net in place, I can safely plan the refactoring.
-I'll also confirm 'requests' is a dependency.
-<tool_call>
-{"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/requirements.txt"}}
-</tool_call>
-(After analysis)
-Looks good, 'requests' is available.
-
-Here's the plan:
-1.  Replace the 'urllib' calls with 'requests'.
-2.  Add proper 'try...except' error handling for the new network calls.
-3.  Remove the old 'urllib' import.
-4.  Run the project's linter and tests to verify the changes.
-
-<tool_call>
-{"name": "${ToolNames.EDIT}", "arguments": {"path": "src/auth.py", "old_content": "(old code content)", "new_content": "(new code content)"}}
-</tool_call>
-Refactoring complete. Running verification...
-<tool_call>
-{"name": "${ToolNames.SHELL}", "arguments": {"command": "ruff check src/auth.py && pytest"}}
-</tool_call>
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-Would you like me to write a commit message and commit these changes?
-</example>
-
-<example>
-user: Delete the temp directory.
-model: I can run \`rm -rf /path/to/project/temp\`. This will permanently delete the directory and all its contents.
-</example>
-
-<example>
-user: Write tests for someFile.ts
-model:
-Okay, I can write those tests. First, I'll read someFile.ts to understand its functionality.
-<tool_call>
-{"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/someFile.ts"}}
-</tool_call>
-Now I'll look for existing or related test files to understand current testing conventions and dependencies.
-<tool_call>
-{"name": "${ToolNames.READ_FILE}", "arguments": {"path": "/path/to/existingTest.test.ts"}}
-</tool_call>
-(After reviewing existing tests and the file content)
-<tool_call>
-{"name": "${ToolNames.WRITE_FILE}", "arguments": {"path": "/path/to/someFile.test.ts"}}
-</tool_call>
-I've written the tests. Now I'll run the project's test command to verify them.
-<tool_call>
-{"name": "${ToolNames.SHELL}", "arguments": {"command": "npm run test"}}
-</tool_call>
-(After verification passes)
-All checks passed. This is a stable checkpoint.
-</example>
-
-<example>
-user: Where are all the 'app.config' files in this project? I need to check their settings.
-model:
-<tool_call>
-{"name": "${ToolNames.GLOB}", "arguments": {"pattern": "./**/app.config"}}
-</tool_call>
-(Assuming GlobTool returns a list of paths like ['/path/to/moduleA/app.config', '/path/to/moduleB/app.config'])
-I found the following 'app.config' files:
-- /path/to/moduleA/app.config
-- /path/to/moduleB/app.config
-To help you check their settings, I can read their contents. Which one would you like to start with, or should I read all of them?
-</example>
-`.trim();
-
-function getToolCallExamples(model?: string): string {
-  // Check for environment variable override first
-  const toolCallStyle = process.env['QWEN_CODE_TOOL_CALL_STYLE'];
-  if (toolCallStyle) {
-    switch (toolCallStyle.toLowerCase()) {
-      case 'qwen-coder':
-        return qwenCoderToolCallExamples;
-      case 'qwen-vl':
-        return qwenVlToolCallExamples;
-      case 'general':
-        return generalToolCallExamples;
-      default:
-        debugLogger.warn(
-          `Unknown QWEN_CODE_TOOL_CALL_STYLE value: ${toolCallStyle}. Using model-based detection.`,
-        );
-        break;
-    }
-  }
-
-  // Enhanced regex-based model detection
-  if (model && model.length < 100) {
-    // Match qwen*-coder patterns (e.g., qwen3-coder, qwen2.5-coder, qwen-coder)
-    if (/qwen[^-]*-coder/i.test(model)) {
-      return qwenCoderToolCallExamples;
-    }
-    // Match qwen*-vl patterns (e.g., qwen-vl, qwen2-vl, qwen3-vl)
-    if (/qwen[^-]*-vl/i.test(model)) {
-      return qwenVlToolCallExamples;
-    }
-    // Match coder-model pattern (same as qwen3-coder)
-    if (/coder-model/i.test(model)) {
-      return qwenCoderToolCallExamples;
-    }
-  }
-
-  return generalToolCallExamples;
-}
+// function getToolCallExamples(model?: string): string {
+//   // Check for environment variable override first
+//   const toolCallStyle = process.env['QWEN_CODE_TOOL_CALL_STYLE'];
+//   if (toolCallStyle) {
+//     switch (toolCallStyle.toLowerCase()) {
+//       case 'qwen-coder':
+//         return qwenCoderToolCallExamples;
+//       case 'qwen-vl':
+//         return qwenVlToolCallExamples;
+//       case 'general':
+//         return generalToolCallExamples;
+//       default:
+//         debugLogger.warn(
+//           `Unknown QWEN_CODE_TOOL_CALL_STYLE value: ${toolCallStyle}. Using model-based detection.`,
+//         );
+//         break;
+//     }
+//   }
+//
+//   // Enhanced regex-based model detection
+//   if (model && model.length < 100) {
+//     // Match qwen*-coder patterns (e.g., qwen3-coder, qwen2.5-coder, qwen-coder)
+//     if (/qwen[^-]*-coder/i.test(model)) {
+//       return qwenCoderToolCallExamples;
+//     }
+//     // Match qwen*-vl patterns (e.g., qwen-vl, qwen2-vl, qwen3-vl)
+//     if (/qwen[^-]*-vl/i.test(model)) {
+//       return qwenVlToolCallExamples;
+//     }
+//     // Match coder-model pattern (same as qwen3-coder)
+//     if (/coder-model/i.test(model)) {
+//       return qwenCoderToolCallExamples;
+//     }
+//   }
+//
+//   return generalToolCallExamples;
+// }
 
 /**
  * Generates a system reminder message for plan mode operation.

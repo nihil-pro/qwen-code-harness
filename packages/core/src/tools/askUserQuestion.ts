@@ -60,19 +60,7 @@ export interface AskUserQuestionParams {
   };
 }
 
-const askUserQuestionToolDescription = `Use this tool when you need to ask the user questions during execution. This allows you to:
-1. Gather user preferences or requirements
-2. Clarify ambiguous instructions
-3. Get decisions on implementation choices as you work
-4. Offer choices to the user about what direction to take.
-
-Usage notes:
-- Users will always be able to select "Other" to provide custom text input
-- Use multiSelect: true to allow multiple answers to be selected for a question
-- If you recommend a specific option, make that the first option in the list and add "(Recommended)" at the end of the label
-
-Plan mode note: In plan mode, use this tool to clarify requirements or choose between approaches BEFORE finalizing your plan. Do NOT use this tool to ask "Is this plan ready?" or "Should I proceed?" - use ExitPlanMode for plan approval.
-`;
+const askUserQuestionToolDescription = `Use this tool when you need to ask the user questions during execution`;
 
 const askUserQuestionToolSchemaData: FunctionDeclaration = {
   name: 'ask_user_question',
@@ -91,17 +79,18 @@ const askUserQuestionToolSchemaData: FunctionDeclaration = {
           properties: {
             question: {
               description:
-                'The complete question to ask the user. Should be clear, specific, and end with a question mark. Example: "Which library should we use for date formatting?" If multiSelect is true, phrase it accordingly, e.g. "Which features do you want to enable?"',
+                'The complete question to ask the user. Should be clear, specific, and end with a question mark.',
               type: 'string',
             },
             header: {
-              description:
-                'Very short label displayed as a chip/tag (max 12 chars). Examples: "Auth method", "Library", "Approach".',
+              description: 'A label that will be displayed as a chip/tag.',
               type: 'string',
+              minLength: 1,
+              maxLength: 12,
             },
             options: {
               description:
-                "The available choices for this question. Must have 2-4 options. Each option should be a distinct, mutually exclusive choice (unless multiSelect is enabled). There should be no 'Other' option, that will be provided automatically.",
+                "The available choices for this question. Avoid 'Other', it will be provided automatically. Your recommended option must be first, and labeled with '(Recommended)'.",
               minItems: 2,
               maxItems: 4,
               type: 'array',
@@ -110,12 +99,12 @@ const askUserQuestionToolSchemaData: FunctionDeclaration = {
                 properties: {
                   label: {
                     description:
-                      'The display text for this option that the user will see and select. Should be concise (1-5 words) and clearly describe the choice.',
+                      'The display text for this option; clear, 1-5 words.',
                     type: 'string',
                   },
                   description: {
                     description:
-                      'Explanation of what this option means or what will happen if chosen. Useful for providing context about trade-offs or implications.',
+                      'Explanation of what this option means or what will happen if chosen.',
                     type: 'string',
                   },
                 },
@@ -125,7 +114,7 @@ const askUserQuestionToolSchemaData: FunctionDeclaration = {
             },
             multiSelect: {
               description:
-                'Set to true to allow the user to select multiple options instead of just one. Use when choices are not mutually exclusive.',
+                'Set to true to allow the user to select multiple options.',
               default: false,
               type: 'boolean',
             },
@@ -178,6 +167,7 @@ class AskUserQuestionToolInvocation extends BaseToolInvocation<
    * confirmation (and subsequently skip execution).
    */
   override async getDefaultPermission(): Promise<PermissionDecision> {
+    // this._config.getExperimentalZedIntegration() ||
     const isAcpMode =
       this._config.getExperimentalZedIntegration() ||
       this._config.getInputFormat() === InputFormat.STREAM_JSON;

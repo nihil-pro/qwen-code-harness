@@ -18,26 +18,18 @@ const debugLogger = createDebugLogger('ENTER_PLAN_MODE');
 
 export type EnterPlanModeParams = Record<string, never>;
 
-const enterPlanModeToolDescription = `Use this tool only after the user explicitly asks to switch into plan mode or confirms they want plan mode. Entering plan mode is a privilege reduction, so it does not require user confirmation at execution time.
-
-## When to Use This Tool
-Use this tool when the user has opted into plan mode for a task that should be read-only while the plan is formed, such as multi-file changes, design choices, or ambiguous requirements.
-
-## When NOT to Use This Tool
-Do not use this tool just because a task involves planning, is complex, or requires investigation. In the current mode, you can still think, inspect files, ask clarifying questions, and present a plan without switching modes.
-
-## Important
-If plan mode seems helpful but the user has not asked for it, ask first. Do NOT use this tool if the user has explicitly asked you not to use plan mode.`;
+const enterPlanModeToolDescription = `Use it only when explicitly asked to switch into plan mode, you'll be turned into read-only "planning" mode`;
 
 const enterPlanModeToolSchemaData: FunctionDeclaration = {
   name: 'enter_plan_mode',
   description: enterPlanModeToolDescription,
-  parametersJsonSchema: {
-    type: 'object',
-    properties: {},
-    additionalProperties: false,
-    $schema: 'http://json-schema.org/draft-07/schema#',
-  },
+  // parametersJsonSchema: {
+  //   type: 'object',
+  //   properties: {},
+  //   required: [],
+  //   additionalProperties: false,
+  //   $schema: 'http://json-schema.org/draft-07/schema#',
+  // },
 };
 
 class EnterPlanModeToolInvocation extends BaseToolInvocation<

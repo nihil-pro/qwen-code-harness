@@ -17,7 +17,7 @@ import { ToolDisplayNames, ToolNames } from './tool-names.js';
 import { atomicWriteFile } from '../utils/atomicFileWrite.js';
 import { createDebugLogger } from '../utils/debugLogger.js';
 import { detectTodoChanges, HookPhase, type TodoItem } from '../hooks/types.js';
-import { TODO_WRITE_TOOL_DESCRIPTION } from '../resources/system-prompts/index.js';
+// import { TODO_WRITE_TOOL_DESCRIPTION } from '../resources/system-prompts/index.js';
 export type { TodoItem } from '../hooks/types.js';
 
 const debugLogger = createDebugLogger('TODO_WRITE');
@@ -31,7 +31,7 @@ export interface TodoWriteParams {
 const todoWriteToolSchemaData: FunctionDeclaration = {
   name: 'todo_write',
   description:
-    'Creates and manages a structured task list for your current coding session. This helps to track progress, organize complex tasks, and demonstrate thoroughness.',
+    'Use it to create and manage a structured task list for your current coding session to track progress and demonstrate thoroughness.',
   parametersJsonSchema: {
     type: 'object',
     properties: {
@@ -63,7 +63,7 @@ const todoWriteToolSchemaData: FunctionDeclaration = {
   },
 };
 
-const todoWriteToolDescription = TODO_WRITE_TOOL_DESCRIPTION;
+// const todoWriteToolDescription = TODO_WRITE_TOOL_DESCRIPTION;
 
 const TODO_SUBDIR = 'todos';
 
@@ -384,7 +384,7 @@ export class TodoWriteTool extends BaseDeclarativeTool<
     super(
       TodoWriteTool.Name,
       ToolDisplayNames.TODO_WRITE,
-      todoWriteToolDescription,
+      todoWriteToolSchemaData.description || '',
       Kind.Think,
       todoWriteToolSchemaData.parametersJsonSchema as Record<string, unknown>,
     );
